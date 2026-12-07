@@ -239,10 +239,19 @@ The frontend suite needs only Node.js.
 
 Code coverage: `dotnet test --collect:"XPlat Code Coverage"` writes `coverage.cobertura.xml` under `TestResults`.
 
+The browser test in `e2e` runs against the whole application, so start it first:
+
+```bash
+docker compose up -d --build
+cd e2e && npm ci && npx playwright install chromium && npm test
+```
+
+It signs in through the UI, cuts the connection for a minute while a second account sends messages, restores it and checks that the messages appear. It takes about a minute and a half and creates two accounts in the database it runs against.
+
 GitHub Actions runs three jobs on every push and pull request:
 - backend build and tests;
 - frontend tests and build;
-- Docker image builds.
+- Docker image builds, followed by the browser test against the running containers.
 
 ## Project layout
 
@@ -253,6 +262,7 @@ backend/Repository    EF Core context, repositories, migrations
 backend/Entities      data models
 backend/Shared        exceptions, error model, paging and filtering
 backend/Vesty.Tests   unit and integration tests
+e2e                   browser test of the whole application (Playwright)
 frontend/src/api      HTTP client, token handling
 frontend/src/lib      SignalR connection and event subscriptions
 frontend/src/store    RTK Query: data layer, SignalR events patch the same cache

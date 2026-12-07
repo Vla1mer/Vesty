@@ -20,6 +20,7 @@ import type {
 
 const API_URL = import.meta.env.VITE_API_URL ?? "https://localhost:7033";
 const HUB_URL = `${API_URL}/chatHub`;
+const RECONNECT_DELAYS_MS = [0, 2000, 10000, 30000];
 
 type Handler<T> = (payload: T) => void;
 
@@ -88,7 +89,10 @@ function buildConnection(): HubConnection {
     .withUrl(HUB_URL, {
       accessTokenFactory: () => getFreshAccessToken(),
     })
-    .withAutomaticReconnect()
+    .withAutomaticReconnect({
+      nextRetryDelayInMilliseconds: ({ previousRetryCount }) =>
+        RECONNECT_DELAYS_MS[Math.min(previousRetryCount, RECONNECT_DELAYS_MS.length - 1)],
+    })
     .configureLogging(LogLevel.Warning)
     .build();
 

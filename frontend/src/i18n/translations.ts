@@ -22,6 +22,7 @@ const en = {
   "login.wrongPassword": "Invalid username or password",
   "login.lockedOut": "Too many failed attempts. Try again in a few minutes.",
   "login.failed": "Login failed. Please try again.",
+  "login.origin": "Created at the Wydział Nauk Informatyczno-Technologicznych, Akademia Łomżyńska",
 
   "register.subtitle": "Create your account",
   "register.userName": "Username *",
@@ -410,6 +411,7 @@ const pl: Record<keyof typeof en, string> = {
   "login.wrongPassword": "Nieprawidłowa nazwa użytkownika lub hasło",
   "login.lockedOut": "Zbyt wiele nieudanych prób. Spróbuj ponownie za kilka minut.",
   "login.failed": "Logowanie nie powiodło się. Spróbuj ponownie.",
+  "login.origin": "System powstał na Wydziale Nauk Informatyczno-Technologicznych Akademii Łomżyńskiej",
 
   "register.subtitle": "Załóż swoje konto",
   "register.userName": "Nazwa użytkownika *",
