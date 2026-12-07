@@ -90,6 +90,10 @@ export function LoginPage() {
                 {t("login.register")}
               </Link>
             </p>
+
+            <p className="border-t border-line pt-3 text-xs text-center text-content-muted">
+              {t("login.origin")}
+            </p>
           </Form>
         )}
       </Formik>

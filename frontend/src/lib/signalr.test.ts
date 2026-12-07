@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { IRetryPolicy } from "@microsoft/signalr";
 import axios from "axios";
 
-const captured: { accessTokenFactory?: () => Promise<string> } = {};
+const captured: {
+  accessTokenFactory?: () => Promise<string>;
+  retryPolicy?: IRetryPolicy;
+} = {};
 
 const hub = {
   on: vi.fn(),
@@ -17,7 +21,8 @@ vi.mock("@microsoft/signalr", () => {
       captured.accessTokenFactory = options.accessTokenFactory;
       return this;
     }
-    withAutomaticReconnect() {
+    withAutomaticReconnect(policy: IRetryPolicy) {
+      captured.retryPolicy = policy;
       return this;
     }
     configureLogging() {
@@ -87,6 +92,19 @@ describe("startConnection", () => {
     });
 
     expect(await captured.accessTokenFactory!()).toBe("renewed");
+  });
+
+  it("never gives up reconnecting after a long outage", async () => {
+    await startConnection();
+
+    const delayAfter = (previousRetryCount: number) =>
+      captured.retryPolicy!.nextRetryDelayInMilliseconds({
+        previousRetryCount,
+        elapsedMilliseconds: 0,
+        retryReason: new Error("offline"),
+      });
+
+    expect([0, 1, 2, 3, 4, 100].map(delayAfter)).toEqual([0, 2000, 10000, 30000, 30000, 30000]);
   });
 
   it("survives a missing token", async () => {

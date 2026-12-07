@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>dot</UserSecretsId>
+    <Company>Akademia Łomżyńska</Company>
+    <Description>System powstał na Wydziale Nauk Informatyczno-Technologicznych Akademii Łomżyńskiej.</Description>
   </PropertyGroup>
 
   <ItemGroup>

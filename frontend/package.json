@@ -2,6 +2,7 @@
   "name": "vesty",
   "private": true,
   "version": "0.2.0",
+  "description": "System powstał na Wydziale Nauk Informatyczno-Technologicznych Akademii Łomżyńskiej.",
   "type": "module",
   "scripts": {
     "dev": "vite",
