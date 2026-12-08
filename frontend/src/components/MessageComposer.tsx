@@ -174,7 +174,7 @@ export function MessageComposer({
             busy ||
             blocked ||
             attachments.isUploading ||
-            (!value.trim() && attachments.readyIds.length === 0)
+            (!value.trim() && !attachments.hasFiles)
           }
           className="px-5"
         >

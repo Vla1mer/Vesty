@@ -21,7 +21,9 @@ const attachments = {
   add: vi.fn(),
   remove: vi.fn(),
   clear: vi.fn(),
+  uploadTo: vi.fn(),
   readyIds: [],
+  hasFiles: false,
   isUploading: false,
 };
 

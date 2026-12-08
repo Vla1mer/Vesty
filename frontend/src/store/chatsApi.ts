@@ -13,7 +13,12 @@ import {
   onMessageReceived,
   onReconnected,
 } from "../lib/signalr";
-import type { ChatDto, ChatForCreationDto, ChatPermissionsDto } from "../types/api";
+import type {
+  ChatDto,
+  ChatForCreationDto,
+  ChatPermissionsDto,
+  DirectChatDto,
+} from "../types/api";
 
 const CHAT_PAGE_SIZE = 50;
 
@@ -148,6 +153,14 @@ export const chatsApi = apiSlice.injectEndpoints({
       invalidatesTags: [chatListTag],
     }),
 
+    createDirectChat: builder.mutation<DirectChatDto, number>({
+      query: (otherUserId) => ({
+        url: endpoints.chat.direct(otherUserId),
+        method: HTTP_METHOD.POST,
+      }),
+      invalidatesTags: [chatListTag],
+    }),
+
     deleteChat: builder.mutation<void, number>({
       query: (chatId) => ({ url: endpoints.chat.byId(chatId), method: HTTP_METHOD.DELETE }),
       invalidatesTags: [chatListTag],
@@ -244,6 +257,7 @@ export const {
   useGetChatsQuery,
   useGetChatByIdQuery,
   useCreateChatMutation,
+  useCreateDirectChatMutation,
   useDeleteChatMutation,
   useClearChatForMeMutation,
   useLazyFindDirectChatQuery,

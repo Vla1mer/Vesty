@@ -50,7 +50,7 @@ export function AttachmentDrafts({ uploads, onRemove }: AttachmentDraftsProps) {
 
           {upload.error ? (
             <p className="text-[10px] text-danger">{upload.error}</p>
-          ) : upload.attachment ? (
+          ) : upload.attachment || (upload.file && upload.progress === 0) ? (
             <p className="text-[10px] text-content-muted">
               {formatSize(upload.sizeInBytes)}
             </p>

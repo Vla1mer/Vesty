@@ -1,13 +1,17 @@
 import { useLanguage } from "../context/useLanguage";
 import { ArrowLeft } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useGetUserByIdQuery } from "../store/userApi";
-import { useCreateDirectChatAndSendMessageMutation } from "../store/messageApi";
+import { useCreateDirectChatMutation } from "../store/chatsApi";
+import {
+  useCreateDirectChatAndSendMessageMutation,
+  useCreateMessageMutation,
+} from "../store/messageApi";
+import { useAttachmentUploads } from "../hooks/useAttachmentUploads";
 import type { AxiosBaseQueryError } from "../api/axiosBaseQuery";
-import { Button } from "../components/ui/Button";
-import { TextInput } from "../components/ui/TextInput";
+import { MessageComposer } from "../components/MessageComposer";
 import { FormError } from "../components/FormError";
 import { getApiErrorMessage } from "../utils/apiError";
 
@@ -20,11 +24,15 @@ export function NewDirectChatPage() {
 
   const [input, setInput] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const attachments = useAttachmentUploads(null);
 
   const { data: partner, isLoading: loading, error: partnerError } =
     useGetUserByIdQuery(otherUserId, { skip: !isValidUser });
-  const [createDirectChatAndSendMessage, { isLoading: sending }] =
-    useCreateDirectChatAndSendMessageMutation();
+  const [createDirectChatAndSendMessage] = useCreateDirectChatAndSendMessageMutation();
+  const [createDirectChat] = useCreateDirectChatMutation();
+  const [createMessage] = useCreateMessageMutation();
 
   const loadError = useMemo(() => {
     if (!isValidUser) return t("direct.invalidUser");
@@ -33,19 +41,32 @@ export function NewDirectChatPage() {
     return status === 404 ? t("direct.userNotFound") : t("direct.loadFailed");
   }, [isValidUser, partnerError, t]);
 
+  async function send(content: string) {
+    if (!attachments.hasFiles) {
+      const message = await createDirectChatAndSendMessage({ otherUserId, content }).unwrap();
+      return message.chatId;
+    }
+
+    const chat = await createDirectChat(otherUserId).unwrap();
+    const attachmentIds = await attachments.uploadTo(chat.id);
+    await createMessage({ chatId: chat.id, content, attachmentIds }).unwrap();
+    return chat.id;
+  }
+
   async function handleSend(e: FormEvent) {
     e.preventDefault();
     const content = input.trim();
-    if (!content || sending) return;
+    if ((!content && !attachments.hasFiles) || sending) return;
 
+    setSending(true);
+    setSendError(null);
     try {
-      const message = await createDirectChatAndSendMessage({
-        otherUserId,
-        content,
-      }).unwrap();
-      navigate(`/chats/${message.chatId}`, { replace: true });
+      const chatId = await send(content);
+      attachments.clear();
+      navigate(`/chats/${chatId}`, { replace: true });
     } catch (error) {
       setSendError(getApiErrorMessage(error, t("chat.sendFailed")));
+      setSending(false);
     }
   }
 
@@ -69,35 +90,30 @@ export function NewDirectChatPage() {
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loading && <p className="text-content-muted text-center">{t("common.loading")}</p>}
 
-        {(loadError || sendError) && (
-          <FormError message={loadError ?? sendError} />
-        )}
+        {loadError && <FormError message={loadError} />}
 
-        {!loading && !loadError && !sendError && (
+        {!loading && !loadError && (
           <div className="text-center py-12 text-content-muted">
             <p>{t("direct.empty")}</p>
           </div>
         )}
       </div>
 
-      {!loadError && !sendError && !loading && (
-        <form
+      {!loadError && !loading && (
+        <MessageComposer
+          value={input}
+          onChange={setInput}
           onSubmit={handleSend}
-          className="flex gap-2 p-4 border-t border-line bg-surface sticky bottom-0"
-        >
-          <TextInput
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={t("composer.placeholder")}
-            maxLength={2000}
-            disabled={sending}
-            className="flex-1"
-          />
-          <Button type="submit" disabled={sending || !input.trim()} className="px-5">
-            {sending ? "..." : t("composer.send")}
-          </Button>
-        </form>
+          inputRef={inputRef}
+          attachments={attachments}
+          isEditing={false}
+          onCancelEdit={() => {}}
+          replyTo={null}
+          onCancelReply={() => {}}
+          error={sendError}
+          busy={sending}
+          blocked={false}
+        />
       )}
     </div>
   );
