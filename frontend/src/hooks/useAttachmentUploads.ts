@@ -20,9 +20,10 @@ export interface PendingUpload {
   progress: number;
   error?: string;
   attachment?: MessageAttachmentDto;
+  file?: File;
 }
 
-export function useAttachmentUploads(chatId: number) {
+export function useAttachmentUploads(chatId: number | null) {
   const { t } = useLanguage();
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
   const controllers = useRef(new Map<string, AbortController>());
@@ -74,7 +75,7 @@ export function useAttachmentUploads(chatId: number) {
         const localId = `upload-${++lastLocalId}`;
         const tooLarge = file.size > MAX_ATTACHMENT_SIZE;
 
-        if (!tooLarge) {
+        if (!tooLarge && chatId !== null) {
           const controller = new AbortController();
           controllers.current.set(localId, controller);
 
@@ -110,6 +111,7 @@ export function useAttachmentUploads(chatId: number) {
             : undefined,
           progress: 0,
           error: tooLarge ? t("attachment.tooLarge") : undefined,
+          file: chatId === null ? file : undefined,
         };
       });
 
@@ -118,11 +120,30 @@ export function useAttachmentUploads(chatId: number) {
     [chatId, update, uploads.length, t]
   );
 
+  const uploadTo = useCallback(
+    async (targetChatId: number) => {
+      const ids: number[] = [];
+      for (const { localId, file, error } of uploads) {
+        if (!file || error) continue;
+        const attachment = await uploadAttachment(
+          targetChatId,
+          file,
+          (progress) => update(localId, { progress }),
+          new AbortController().signal
+        );
+        ids.push(attachment.id);
+      }
+      return ids;
+    },
+    [uploads, update]
+  );
+
   const readyIds = uploads
     .map((u) => u.attachment?.id)
     .filter((id): id is number => id !== undefined);
 
-  const isUploading = uploads.some((u) => !u.attachment && !u.error);
+  const hasFiles = uploads.some((u) => !u.error && (u.attachment || u.file));
+  const isUploading = uploads.some((u) => !u.attachment && !u.file && !u.error);
 
-  return { uploads, add, remove, clear, readyIds, isUploading };
+  return { uploads, add, remove, clear, uploadTo, readyIds, hasFiles, isUploading };
 }
